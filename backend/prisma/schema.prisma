@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                       Int                 @id @default(autoincrement())
+  email                    String              @unique
+  password                 String
+  role                     String
+  name                     String
+  createdAt                DateTime            @default(now())
+  activityLogs             ActivityLog[]
+  announcements            Announcement[]
+  markedAttendances        Attendance[]        @relation("UserMarkedAttendances")
+  expenses                 Expense[]
+  createdChallans          FeeChallan[]        @relation("FeeCreatedBy")
+  verifiedChallans         FeeChallan[]        @relation("VerifiedByUser")
+  notifications            Notification[]
+  Payment                  Payment[]
+  payrolls                 Payroll[]
+  quizzesCreated           Quiz[]
+  gradedSubmissions        QuizSubmission[]
+  results                  Result[]
+  studentProfile           StudentProfile?
+  teacherProfile           TeacherProfile?
+  markedTeacherAttendances TeacherAttendance[] @relation("UserMarkedTeacherAttendances")
+  Timetable                Timetable[]
+  sentFeeReminders         FeeReminderLog[]    @relation("UserFeeReminders")
+}
+
+model StudentProfile {
+  id             Int              @id @default(autoincrement())
+  userId         Int              @unique
+  enrollmentNo   String           @unique
+  program        String?
+  semester       Int?
+  attendances    Attendance[]
+  FeeChallan     FeeChallan[]
+  QuizSubmission QuizSubmission[]
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses        StudentCourse[]
+  area           String?
+  feeReminders   FeeReminderLog[] @relation("StudentFeeReminders")
+
+  @@map("Student")
+}
+
+model TeacherProfile {
+  id          Int                 @id @default(autoincrement())
+  userId      Int                 @unique
+  employeeNo  String              @unique
+  department  String?
+  courses     Course[]
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendances TeacherAttendance[]
+  Timetable   Timetable[]
+
+  @@map("Teacher")
+}
+
+model Course {
+  id          Int             @id @default(autoincrement())
+  code        String          @unique
+  title       String
+  creditHours Int
+  teacherId   Int?
+  attendances Attendance[]
+  teacher     TeacherProfile? @relation(fields: [teacherId], references: [id])
+  quizzes     Quiz[]
+  results     Result[]
+  students    StudentCourse[]
+  Timetable   Timetable[]
+}
+
+model StudentCourse {
+  id        Int            @id @default(autoincrement())
+  studentId Int
+  courseId  Int
+  course    Course         @relation(fields: [courseId], references: [id])
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+}
+
+model Attendance {
+  id         Int            @id @default(autoincrement())
+  date       DateTime       @default(now())
+  status     String
+  studentId  Int
+  courseId   Int
+  markedById Int?
+  course     Course         @relation(fields: [courseId], references: [id])
+  markedBy   User?          @relation("UserMarkedAttendances", fields: [markedById], references: [id])
+  student    StudentProfile @relation(fields: [studentId], references: [id])
+}
+
+model TeacherAttendance {
+  id         Int            @id @default(autoincrement())
+  teacherId  Int
+  date       DateTime       @default(now())
+  status     String
+  markedById Int?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  markedBy   User?          @relation("UserMarkedTeacherAttendances", fields: [markedById], references: [id])
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [id])
+}
+
+model Announcement {
+  id            Int      @id @default(autoincrement())
+  title         String
+  body          String
+  audience      String   @default("all")
+  createdBy     Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+  createdByUser User     @relation(fields: [createdBy], references: [id])
+}
+
+model Result {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  courseId  Int
+  marks     Int
+  grade     String
+  term      String? // e.g., "Spring 2025"
+  examType  String?
+  createdAt DateTime @default(now())
+  remarks   String?
+  course    Course   @relation(fields: [courseId], references: [id])
+  student   User     @relation(fields: [studentId], references: [id])
+
+  @@unique([studentId, courseId])
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  action    String
+  entity    String?
+  entityId  Int?
+  details   String?
+  ip        String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model Quiz {
+  id          Int              @id @default(autoincrement())
+  title       String
+  description String?
+  type        String
+  courseId    Int?
+  dueDate     DateTime?
+  createdById Int
+  createdAt   DateTime         @default(now())
+  questions   Question[]
+  course      Course?          @relation(fields: [courseId], references: [id])
+  createdBy   User             @relation(fields: [createdById], references: [id])
+  submissions QuizSubmission[]
+}
+
+model Question {
+  id            Int     @id @default(autoincrement())
+  quizId        Int
+  text          String
+  kind          String
+  options       String?
+  points        Int     @default(1)
+  correctAnswer String?
+  quiz          Quiz    @relation(fields: [quizId], references: [id])
+}
+
+model QuizSubmission {
+  id          Int            @id @default(autoincrement())
+  quizId      Int
+  studentId   Int
+  submittedAt DateTime       @default(now())
+  grade       Float?
+  gradedById  Int?
+  feedback    String?
+  status      String         @default("submitted")
+  attachments String?
+  createdAt   DateTime       @default(now())
+  gradedBy    User?          @relation(fields: [gradedById], references: [id])
+  quiz        Quiz           @relation(fields: [quizId], references: [id])
+  student     StudentProfile @relation(fields: [studentId], references: [id])
+}
+
+model FeeChallan {
+  id             Int              @id @default(autoincrement())
+  studentId      Int
+  createdById    Int?
+  amount         Float
+  dueDate        DateTime
+  issueDate      DateTime         @default(now())
+  status         String           @default("unpaid")
+  description    String?
+  paymentDate    DateTime?
+  paymentMethod  String?
+  receiptNumber  String?
+  pdfUrl         String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  verifiedById   Int?
+  feeStructureId Int?
+  createdBy      User?            @relation("FeeCreatedBy", fields: [createdById], references: [id])
+  feeStructure   FeeStructure?    @relation(fields: [feeStructureId], references: [id])
+  student        StudentProfile   @relation(fields: [studentId], references: [id])
+  verifiedBy     User?            @relation("VerifiedByUser", fields: [verifiedById], references: [id])
+  payments       Payment[]
+  feeReminders   FeeReminderLog[] @relation("ChallanFeeReminders")
+}
+
+model Payment {
+  id           Int        @id @default(autoincrement())
+  feeChallanId Int
+  amountPaid   Float
+  paymentDate  DateTime   @default(now())
+  method       String
+  referenceNo  String?
+  receivedById Int?
+  feeChallan   FeeChallan @relation(fields: [feeChallanId], references: [id])
+  receivedBy   User?      @relation(fields: [receivedById], references: [id])
+}
+
+model FeeStructure {
+  id         Int          @id @default(autoincrement())
+  department String
+  tuitionFee Float
+  libraryFee Float
+  labFee     Float
+  miscFee    Float
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  challans   FeeChallan[]
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  category    String
+  amount      Float
+  description String?
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById Int?
+  createdBy   User?    @relation(fields: [createdById], references: [id])
+}
+
+model Payroll {
+  id          Int       @id @default(autoincrement())
+  staffId     Int
+  month       Int
+  year        Int
+  basicSalary Float
+  allowances  Float
+  deductions  Float
+  totalSalary Float
+  paid        Boolean   @default(false)
+  paidAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  staff       User      @relation(fields: [staffId], references: [id])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Timetable {
+  id             Int       @id @default(autoincrement())
+  courseId       Int
+  teacherId      Int
+  dayOfWeek      String
+  startTime      String
+  endTime        String
+  room           String?
+  semester       String?
+  batch          String? // Added
+  recurrence     Boolean   @default(false) // Added
+  recurrenceRule String? // Added
+  deletedAt      DateTime? // Added (for soft delete)
+  createdById    Int?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // relations
+  course    Course         @relation(fields: [courseId], references: [id])
+  createdBy User?          @relation(fields: [createdById], references: [id])
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id])
+
+  @@index([teacherId, dayOfWeek])
+  @@index([semester, batch])
+}
+
+model FeeReminderLog {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  challanId Int?
+  message   String
+  method    String
+  sentAt    DateTime @default(now())
+  sentBy    Int
+
+  student StudentProfile @relation("StudentFeeReminders", fields: [studentId], references: [id])
+  challan FeeChallan?    @relation("ChallanFeeReminders", fields: [challanId], references: [id])
+
+  admin User @relation("UserFeeReminders", fields: [sentBy], references: [id])
+}
+model AdmissionApplication {
+  id                Int      @id @default(autoincrement())
+  studentName       String
+  fatherName        String?
+  phone             String
+  email             String?
+  gender            String?
+  dateOfBirth       DateTime?
+  applyingForClass  String
+  lastSchoolName    String?
+  lastClassPassed   String?
+  board             String?
+  area              String?
+  city              String?
+  status            String   @default("PENDING")
+  remarks           String?
+  appliedAt         DateTime @default(now())
+}

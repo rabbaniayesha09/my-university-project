@@ -1,0 +1,125 @@
+================================================================================
+                    LMS - COMPLETE SETUP INSTRUCTIONS
+================================================================================
+
+STEP 1: BACKEND SETUP
+----------------------
+
+1. Open Terminal/Command Prompt
+2. Navigate to backend folder:
+   cd backend
+
+3. Install dependencies:
+   npm install
+
+4. Create .env file in backend folder with this content:
+   
+   DATABASE_URL=postgresql://postgres:your_password@localhost:5432/lms_db
+   JWT_SECRET=your-super-secret-jwt-key-minimum-32-characters-long
+   PORT=4000
+   FRONTEND_URL=http://localhost:3000
+   NODE_ENV=development
+
+   ⚠️ IMPORTANT: Replace:
+   - "postgres" with your PostgreSQL username
+   - "your_password" with your PostgreSQL password
+   - "lms_db" with your database name (or create a new one)
+   - Generate a strong JWT_SECRET (32+ characters)
+
+5. Setup database:
+   npx prisma generate
+   npx prisma migrate dev
+
+6. Start backend server:
+   npm run dev
+
+   ✅ You should see: "Server running on port 4000"
+
+
+STEP 2: FRONTEND SETUP (NEW TERMINAL WINDOW)
+---------------------------------------------
+
+1. Open a NEW Terminal/Command Prompt
+2. Navigate to frontend folder:
+   cd frontend
+
+3. Install dependencies:
+   npm install
+
+4. Create .env file in frontend folder with this content:
+   
+   VITE_API_URL=http://localhost:4000/api
+
+5. Start frontend server:
+   npm run dev
+
+   ✅ You should see: "Local: http://localhost:3000/"
+
+
+STEP 3: ACCESS APPLICATION
+---------------------------
+
+1. Open your browser
+2. Go to: http://localhost:3000
+
+3. Register your first account:
+   - Click "Register here" link
+   - Fill in the form
+   - Choose "Admin" role for full access
+   - Click "Create Account"
+
+4. Login with your credentials
+
+5. Explore the application!
+
+
+VERIFICATION
+------------
+
+✅ Backend health check: http://localhost:4000/health
+✅ Frontend: http://localhost:3000
+
+Both should return OK!
+
+
+TROUBLESHOOTING
+---------------
+
+If backend won't start:
+- Check PostgreSQL is running
+- Verify DATABASE_URL in .env is correct
+- Check port 4000 is not in use
+
+If frontend won't start:
+- Check Node.js version (need v16 or higher)
+- Delete node_modules folder and run "npm install" again
+- Check port 3000 is not in use
+
+If can't connect:
+- Make sure backend is running first
+- Check .env files are created correctly
+- Check browser console for errors (F12)
+
+
+QUICK COMMANDS
+--------------
+
+Backend:
+  cd backend
+  npm install
+  npm run dev
+
+Frontend:
+  cd frontend
+  npm install
+  npm run dev
+
+
+================================================================================
+                    READY TO GO! 🚀
+================================================================================
+
+For more detailed instructions, see:
+- SETUP_AND_RUN.md (comprehensive guide)
+- QUICK_START.md (quick reference)
+- frontend/README.md (frontend specific)

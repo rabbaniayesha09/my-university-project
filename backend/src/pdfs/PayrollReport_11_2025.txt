@@ -1,0 +1,7 @@
+Payroll Report - 11/2025
+
+Staff: Admin User, Total Salary: 53000, Paid: true
+Staff: Admin User, Total Salary: 55000, Paid: true
+
+Total Paid: 108000
+Total Pending: 0
